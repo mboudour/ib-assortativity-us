@@ -1,0 +1,128 @@
+
+========== faux.mesa.high ==========
+Call:
+ergm(formula = f, control = control.ergm(seed = 20261130))
+
+Monte Carlo Maximum Likelihood Results:
+
+                      Estimate Std. Error MCMC % z value Pr(>|z|)    
+edges                 -7.48402    0.23036      0 -32.489  < 1e-04 ***
+nodefactor.Grade.8     0.06782    0.06552      0   1.035 0.300638    
+nodefactor.Grade.9     0.07332    0.06310      0   1.162 0.245227    
+nodefactor.Grade.10    0.18671    0.09494      0   1.967 0.049224 *  
+nodefactor.Grade.11    0.26781    0.07549      0   3.548 0.000389 ***
+nodefactor.Grade.12    0.56175    0.10046      0   5.592  < 1e-04 ***
+nodefactor.Race.Black  1.06575    0.18898      0   5.639  < 1e-04 ***
+nodefactor.Race.NatAm  0.26439    0.06747      0   3.919  < 1e-04 ***
+nodefactor.Race.Other -0.89725    0.94306      0  -0.951 0.341386    
+nodefactor.Race.White  0.50530    0.12447      0   4.060  < 1e-04 ***
+nodefactor.Sex.M      -0.14263    0.06862      0  -2.079 0.037661 *  
+nodematch.Grade        2.22028    0.16491      0  13.463  < 1e-04 ***
+nodematch.Race         0.72446    0.14036      0   5.161  < 1e-04 ***
+nodematch.Sex          0.55591    0.13340      0   4.167  < 1e-04 ***
+gwesp.fixed.0.25       1.45366    0.11637      0  12.492  < 1e-04 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+     Null Deviance: 28987  on 20910  degrees of freedom
+ Residual Deviance:  1641  on 20895  degrees of freedom
+ 
+AIC: 1671  BIC: 1791  (Smaller is better. MC Std. Err. = 0.5347)
+
+========== faux.magnolia.high ==========
+Call:
+ergm(formula = f, control = control.ergm(seed = 20261130))
+
+Monte Carlo Maximum Likelihood Results:
+
+                       Estimate Std. Error MCMC % z value Pr(>|z|)    
+edges                 -10.06672    0.13745      0 -73.237  < 1e-04 ***
+nodefactor.Grade.8      0.01100    0.03933      0   0.280 0.779715    
+nodefactor.Grade.9     -0.23195    0.04366      0  -5.312  < 1e-04 ***
+nodefactor.Grade.10    -0.17933    0.04191      0  -4.279  < 1e-04 ***
+nodefactor.Grade.11    -0.14301    0.04206      0  -3.401 0.000673 ***
+nodefactor.Grade.12    -0.05420    0.04908      0  -1.104 0.269388    
+nodefactor.Race.Asian   0.77590    0.10475      0   7.407  < 1e-04 ***
+nodefactor.Race.Black   0.24723    0.04324      0   5.718  < 1e-04 ***
+nodefactor.Race.Hisp    0.56567    0.09785      0   5.781  < 1e-04 ***
+nodefactor.Race.NatAm   0.94894    0.12211      0   7.771  < 1e-04 ***
+nodefactor.Race.Other   0.63161    0.39212      0   1.611 0.107234    
+nodefactor.Sex.M       -0.05914    0.02879      0  -2.055 0.039925 *  
+nodematch.Grade         2.78103    0.08605      0  32.321  < 1e-04 ***
+nodematch.Race          1.44586    0.09032      0  16.009  < 1e-04 ***
+nodematch.Sex           0.74804    0.06427      0  11.640  < 1e-04 ***
+gwesp.fixed.0.25        1.81340    0.04892      0  37.069  < 1e-04 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+     Null Deviance: 1478525  on 1066530  degrees of freedom
+ Residual Deviance:   11986  on 1066514  degrees of freedom
+ 
+AIC: 12018  BIC: 12208  (Smaller is better. MC Std. Err. = 0.9861)
+
+========== faux.dixon.high ==========
+Call:
+ergm(formula = f, control = control.ergm(seed = 20261130))
+
+Monte Carlo Maximum Likelihood Results:
+
+                     Estimate Std. Error MCMC % z value Pr(>|z|)    
+edges                -6.42484    0.13663      0 -47.025  < 1e-04 ***
+nodefactor.grade.8    0.13206    0.06056      0   2.181  0.02921 *  
+nodefactor.grade.9    0.15751    0.06460      0   2.438  0.01475 *  
+nodefactor.grade.10   0.13897    0.06185      0   2.247  0.02465 *  
+nodefactor.grade.11   0.14981    0.06409      0   2.338  0.01941 *  
+nodefactor.grade.12   0.17615    0.06291      0   2.800  0.00511 ** 
+nodefactor.race.B     0.02547    0.01404      0   1.814  0.06971 .  
+nodefactor.race.H     0.50290    0.05411      0   9.294  < 1e-04 ***
+nodefactor.race.O     0.47246    0.05559      0   8.499  < 1e-04 ***
+nodefactor.sex.2      0.02789    0.02047      0   1.362  0.17305    
+nodematch.grade       1.13279    0.05062      0  22.377  < 1e-04 ***
+nodematch.race        1.01119    0.05865      0  17.241  < 1e-04 ***
+nodematch.sex         0.21981    0.04885      0   4.500  < 1e-04 ***
+gwesp.OTP.fixed.0.25  1.24635    0.05106      0  24.408  < 1e-04 ***
+mutual                1.78841    0.12202      0  14.657  < 1e-04 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+     Null Deviance: 84919  on 61256  degrees of freedom
+ Residual Deviance:  8324  on 61241  degrees of freedom
+ 
+AIC: 8354  BIC: 8490  (Smaller is better. MC Std. Err. = 0.8206)
+
+========== faux.desert.high ==========
+Call:
+ergm(formula = f, control = control.ergm(seed = 20261130))
+
+Monte Carlo Maximum Likelihood Results:
+
+                     Estimate Std. Error MCMC % z value Pr(>|z|)    
+edges                -4.91478    0.41446      0 -11.858  < 1e-04 ***
+nodefactor.grade.8    0.05614    0.05336      0   1.052  0.29282    
+nodefactor.grade.9    0.03733    0.05431      0   0.687  0.49181    
+nodefactor.grade.10  -0.08272    0.04521      0  -1.830  0.06728 .  
+nodefactor.grade.11  -0.01607    0.06685      0  -0.240  0.81001    
+nodefactor.grade.12  -0.46645    0.15227      0  -3.063  0.00219 ** 
+nodefactor.race.A        -Inf    0.00000      0    -Inf  < 1e-04 ***
+nodefactor.race.B     0.09063    0.42780      0   0.212  0.83222    
+nodefactor.race.H     0.21705    0.37295      0   0.582  0.56058    
+nodefactor.race.O     0.05390    0.33742      0   0.160  0.87309    
+nodefactor.sex.2     -0.02174    0.04777      0  -0.455  0.64912    
+nodematch.grade       1.55867    0.11224      0  13.887  < 1e-04 ***
+nodematch.race        0.16499    0.38944      0   0.424  0.67181    
+nodematch.sex         0.25723    0.08986      0   2.862  0.00420 ** 
+gwesp.OTP.fixed.0.25  0.91921    0.09544      0   9.631  < 1e-04 ***
+mutual                1.58746    0.20126      0   7.888  < 1e-04 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+     Null Deviance: 15723  on 11342  degrees of freedom
+ Residual Deviance:  2567  on 11326  degrees of freedom
+ 
+AIC: 2597  BIC: 2707  (Smaller is better. MC Std. Err. = 0.5217)
+Warnings:
+
+ * The following terms have infinite coefficient estimates due to an
+   extreme sufficient statistic:
+
+   nodefactor.race.A

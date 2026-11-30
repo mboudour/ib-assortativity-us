@@ -1,0 +1,147 @@
+---
+title: "Interior–Boundary Assortativity Profiles in the Faux Add Health Networks"
+subtitle: "A note on a possible analysis of the Add Health in-school friendship networks"
+author: "Moses Boudourides"
+date: today
+format:
+  pdf:
+    fontsize: 11pt
+    geometry: margin=1in
+    number-sections: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(knitr)
+out <- "../computations/outputs/addhealth_faux"
+prof <- read.csv(file.path(out, "ib_profiles_race_partition.csv"))
+het  <- read.csv(file.path(out, "ib_heterogeneity_race_partition.csv"))
+gof  <- read.csv(file.path(out, "ergm_gof_ib_profiles.csv"))
+
+tolog <- function(x) as.logical(tolower(as.character(x)))
+prof$directed <- tolog(prof$directed)
+het$directed  <- tolog(het$directed)
+gof$network   <- gsub(".", "_", gof$network, fixed = TRUE)
+
+lab <- c(faux_mesa_high = "Mesa", faux_magnolia_high = "Magnolia",
+         faux_dixon_high = "Dixon", faux_desert_high = "Desert")
+star <- function(p) ifelse(is.na(p), "",
+         ifelse(p < .001, "***", ifelse(p < .01, "**", ifelse(p < .05, "*", ""))))
+wide <- function(d, id, key, val) {
+  w <- reshape(d[, c(id, key, val)], idvar = id, timevar = key, direction = "wide")
+  names(w) <- sub(paste0(val, "."), "", names(w), fixed = TRUE)
+  w[is.na(w)] <- "--"
+  w
+}
+```
+
+# Motivation
+
+Assortativity, or homophily in the ERGM vocabulary, is usually summarised by a single coefficient for each attribute. In a recent paper (Boudourides 2027) I studied what this scalar hides when the node set carries a second, fixed partition. Relative to such a partition, a node is a *boundary* node if it has at least one tie to another block and an *interior* node otherwise. Every tie then falls into one of four types according to the status of its endpoints, and the assortativity of a given attribute can be computed separately on each type. The paper shows that the scalar coefficient is a weighted combination of these type-restricted coefficients plus a between-type shift, so that quite different mixing regimes at the interface and in the interior of the blocks can produce the same overall number.
+
+School friendship networks seem a natural place to ask whether this matters empirically. With race as the partition, boundary students are those with at least one interracial friendship (Moody 2001), and the question becomes whether sex or grade homophily differs between ties among such students and ties among students whose friendships stay within their own racial group. This note reports a first pass on the four faux high-school networks distributed with the `ergm` package. These networks are simulated from ERGMs fitted to Add Health schools (Goodreau, Kitts and Morris 2009), so they serve here only as a test of the pipeline; any substantive answer requires the real in-school networks.
+
+# Definitions
+
+Let $G=(V,E)$ be a graph, directed or undirected, and let $\mathcal P=\{V_1,\dots,V_k\}$ be the partition of $V$ by race. The boundary of $\mathcal P$ is
+$$
+B=\{v\in V:\ v \text{ has an incident arc } (u,v) \text{ or } (v,u) \text{ with } u\notin \mathcal P(v)\},
+$$
+and $I=V\setminus B$. Writing $\tau(v)\in\{I,B\}$, each arc $(u,v)$ has type $\tau(u)\tau(v)\in\{II,IB,BI,BB\}$, and $E_T$ denotes the arcs of type $T$. For a categorical attribute $A$ let $e^{T}$ be the normalised mixing matrix of $A$ on $E_T$, with row and column sums $a^{T}$ and $b^{T}$. The type-restricted assortativity is Newman's (2003) coefficient on $E_T$,
+$$
+r_T=\frac{\sum_i e^{T}_{ii}-\sum_i a^{T}_i b^{T}_i}{1-\sum_i a^{T}_i b^{T}_i},
+$$
+and the scalar $r$ is the same expression on $E$. Undirected edges are counted in both orientations, so that $r_{IB}=r_{BI}$ for the undirected networks. As a single summary of how far the profile departs from homogeneity I use
+$$
+Q=\sum_T w_T\,(r_T-\bar r)^2,\qquad w_T=|E_T|/|E|,\quad \bar r=\sum_T w_T r_T .
+$$
+Note that $\tau$ is a function of the network itself, a point that matters for the ERGM formulation in the last section.
+
+# Data
+
+```{r data}
+d <- prof[prof$attribute == "sex", ]
+t1 <- wide(d[, c("network", "n_nodes", "n_boundary", "type", "arcs")],
+           c("network", "n_nodes", "n_boundary"), "type", "arcs")
+t1$network <- lab[t1$network]
+kable(t1[, c("network", "n_nodes", "n_boundary", "all", "II", "IB", "BI", "BB")],
+      col.names = c("Network", "Nodes", "Boundary", "Arcs", "II", "IB", "BI", "BB"),
+      row.names = FALSE,
+      caption = "Faux Add Health networks: size, number of race-boundary nodes and arcs by type. Mesa and Magnolia are undirected (each edge counted twice); Dixon and Desert are directed.")
+```
+
+# Type-restricted assortativities
+
+Table 2 gives the profiles for sex and grade. Significance of each $r_T$ against zero is assessed by permuting the attribute over nodes with the graph and the race partition held fixed (5,000 permutations).
+
+```{r profiles}
+prof$cell <- ifelse(is.na(prof$r), "--", sprintf("%.2f%s", prof$r, star(prof$p)))
+prof$cell[!prof$directed & prof$type == "BI"] <- "="
+t2 <- wide(prof, c("network", "attribute"), "type", "cell")
+t2$network <- lab[t2$network]
+kable(t2[, c("network", "attribute", "all", "II", "IB", "BI", "BB")],
+      col.names = c("Network", "A", "Scalar r", "II", "IB", "BI", "BB"),
+      row.names = FALSE,
+      caption = "Interior–boundary profiles of sex and grade assortativity (race partition). * p<.05, ** p<.01, *** p<.001 (node permutation). '=' marks BI = IB in undirected networks.")
+```
+
+Grade homophily is strong on every tie type. Sex homophily is less uniform: in Mesa and Dixon the interior coefficient is small or negative and not significant, while the boundary–boundary coefficient is positive and significant, although the interior subsets contain few ties.
+
+# Heterogeneity across tie types
+
+A difference between $r_{II}$ and $r_{BB}$ is only interesting if it exceeds what the same overall mixing would produce by chance. I therefore permute the type labels over arcs, keeping every arc and its pair of attribute values fixed, so that the scalar $r$ is preserved exactly and only the allocation of ties to types is randomised.
+
+```{r heterogeneity}
+hQ <- het[het$contrast == "Q", ]
+hD <- het[het$contrast == "BB-II", ]
+t3 <- data.frame(Network = lab[hQ$network], A = hQ$attribute,
+                 Q = sprintf("%.4f", hQ$obs), pQ = sprintf("%.3f", hQ$p),
+                 D = sprintf("%.2f", hD$obs), pD = sprintf("%.3f", hD$p_holm))
+kable(t3, row.names = FALSE,
+      col.names = c("Network", "A", "Q", "p (Q)", "r_BB - r_II", "p (Holm)"),
+      caption = "Heterogeneity of the profile under arc-type permutation (5,000 draws). Holm adjustment over all pairwise contrasts within each network and attribute.")
+```
+
+Only grade in Desert shows a heterogeneous profile ($r_{BB}<r_{II}$). Elsewhere the profiles are compatible with homogeneous mixing, which is what one expects from networks simulated by models whose homophily terms do not distinguish interior from boundary ties.
+
+# ERGM goodness of fit
+
+The same point can be put in model-based terms. For each network I fitted
+`edges + nodefactor(grade, race, sex) + nodematch(grade, race, sex) + gwesp(0.25, fixed = TRUE)`, adding `mutual` for the directed networks, simulated 1,000 networks from each fit and compared the observed profile with its simulated distribution, in the manner of Hunter, Goodreau and Handcock (2008).
+
+```{r gof}
+gof$cell <- sprintf("%.3f", gof$p_mc)
+t4 <- wide(gof, c("network", "attribute"), "statistic", "cell")
+t4$network <- lab[t4$network]
+kable(t4[, c("network", "attribute", "all", "r_II", "r_IB", "r_BI", "r_BB", "Q")],
+      col.names = c("Network", "A", "Scalar r", "II", "IB", "BI", "BB", "Q"),
+      row.names = FALSE,
+      caption = "Two-sided Monte Carlo p-values of the observed profile statistics against 1,000 networks simulated from the fitted ERGM.")
+```
+
+The fitted models reproduce the profiles: `r sum(gof$p_mc < .05)` of the `r nrow(gof)` statistics falls outside the simulated range at the 5% level, roughly what chance alone would give. In Desert the race category "A" has no ties, so its `nodefactor` coefficient is $-\infty$; this does not affect the simulations.
+
+# What I would like to do with the real networks
+
+The faux networks therefore behave as they should, and the interesting question is whether the real Add Health schools depart from this baseline. Concretely, I would propose two steps. The first is to run exactly the analyses above on the in-school friendship networks, school by school, and to pool the results; the scripts are in the repository listed below and need only node and edge files. The second is to treat interior–boundary homophily as a model term. Because $\tau$ depends on the network, statistics such as
+$$
+\psi^{A}_{T}(y)=\sum_{u\neq v} y_{uv}\,\mathbf 1[A_u=A_v]\,\mathbf 1[\tau_y(u)\tau_y(v)=T]
+$$
+are legitimate ERGM sufficient statistics, with non-local change statistics, since toggling a cross-race tie can change the status of both endpoints and with it the type of their other ties. Adding them to a model that already contains `nodemix(race, sex)` would test whether sex or grade homophily really differs between interior and boundary ties, beyond race–sex mixing. Such terms can be implemented through `ergm.userterms`.
+
+Code: <https://github.com/mboudour/ib-assortativity-us>
+
+# References {.unnumbered}
+
+Boudourides, M. (2027). Interior–boundary assortativity profiles on networks and applications to SIS epidemic dynamics. *Discrete and Continuous Dynamical Systems – Series B*, 43, 104223. <https://doi.org/10.3934/dcdsb.2026.104223>
+
+Goodreau, S. M., Kitts, J. A., and Morris, M. (2009). Birds of a feather, or friend of a friend? Using exponential random graph models to investigate adolescent social networks. *Demography*, 46(1), 103–125.
+
+Hunter, D. R., Goodreau, S. M., and Handcock, M. S. (2008). Goodness of fit of social network models. *Journal of the American Statistical Association*, 103(481), 248–258.
+
+Moody, J. (2001). Race, school integration, and friendship segregation in America. *American Journal of Sociology*, 107(3), 679–716.
+
+Newman, M. E. J. (2003). Mixing patterns in networks. *Physical Review E*, 67, 026126.
