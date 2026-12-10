@@ -21,6 +21,15 @@
 #   res <- ib_profiles_stacked(nodes, edges)                    # unweighted
 #   resw <- ib_profiles_stacked(nodes, edges, weight = "value") # weighted by value
 #   ib_write(res, "ib_out_unweighted"); ib_write(resw, "ib_out_weighted")
+# Compositional control for the heterogeneity test (option strata):
+#   "none"         tie-type labels permuted over all ties (default)
+#   "degree"       labels permuted only among ties whose sender and receiver
+#                  fall in the same total-degree classes (nbins quantile classes
+#                  per school), so the degree composition of every tie type is
+#                  held fixed under the null
+#   "degree_grade" as "degree", and also within classes of the grade gap
+#                  between sender and receiver (0, 1, 2+, missing)
+#   e.g. ress <- ib_profiles_stacked(nodes, edges, strata = "degree_grade")
 # Only aggregate statistics are written.
 
 ib_profiles_stacked <- function(nodes, edges,
@@ -29,7 +38,10 @@ ib_profiles_stacked <- function(nodes, edges,
                                 source = "sender", target = "target",
                                 weight = NULL, missing = c(0, NA),
                                 directed = TRUE, min_nodes = 20,
+                                strata = c("none", "degree", "degree_grade"),
+                                nbins = 4, grade_col = "grade",
                                 nperm = 2000, seed = 20261207, verbose = TRUE) {
+  strata <- match.arg(strata)
   set.seed(seed)
 
   r_cat <- function(x, y, K, w = NULL) {
@@ -89,6 +101,10 @@ ib_profiles_stacked <- function(nodes, edges,
 
     cross <- part[s] != part[t]
     bnd <- logical(n); bnd[c(s[cross], t[cross])] <- TRUE
+    deg <- tabulate(c(s, t), n)
+    br <- unique(quantile(deg, probs = seq(0, 1, length.out = nbins + 1), names = FALSE))
+    dclass <- if (length(br) > 1) findInterval(deg, br[-c(1, length(br))]) else rep(0L, n)
+    gnum <- suppressWarnings(as.numeric(clean(nd[[grade_col]])))
     ts <- ifelse(bnd[s], "B", "I"); tt <- ifelse(bnd[t], "B", "I")
     if (directed) {
       lab <- paste0(ts, tt); types <- c("II", "IB", "BI", "BB")
@@ -104,6 +120,17 @@ ib_profiles_stacked <- function(nodes, edges,
       ok <- !is.na(codes[s]) & !is.na(codes[t])
       S <- s[ok]; Tt <- t[ok]; L <- lab[ok]
       W <- if (is.null(w0)) NULL else w0[ok]
+      key <- if (strata == "none") rep("all", length(S)) else paste(dclass[S], dclass[Tt])
+      if (strata == "degree_grade") {
+        gap <- pmin(abs(gnum[S] - gnum[Tt]), 2); gap[is.na(gap)] <- 9
+        key <- paste(key, gap)
+      }
+      sidx <- Filter(function(ix) length(ix) > 1, split(seq_along(S), key))
+      perm_labels <- function() {
+        out <- L
+        for (ix in sidx) out[ix] <- L[ix][sample.int(length(ix))]
+        out
+      }
 
       m <- !is.na(codes)
       agr_rows[[length(agr_rows) + 1]] <- data.frame(
@@ -153,7 +180,7 @@ ib_profiles_stacked <- function(nodes, edges,
       }
       o <- stats(L)
       nl <- matrix(NA_real_, nperm, length(o), dimnames = list(NULL, names(o)))
-      for (p in seq_len(nperm)) nl[p, ] <- stats(sample(L))
+      for (p in seq_len(nperm)) nl[p, ] <- stats(perm_labels())
       pv <- sapply(names(o), function(k) {
         if (is.na(o[k])) return(NA_real_)
         if (k == "Q") return((1 + sum(nl[, k] >= o[k], na.rm = TRUE)) / (nperm + 1))
@@ -161,7 +188,7 @@ ib_profiles_stacked <- function(nodes, edges,
       })
       ph <- c(pv[1], p.adjust(pv[-1], method = "holm"))
       het_rows[[length(het_rows) + 1]] <- data.frame(
-        school = sc, attribute = attr, contrast = names(o), obs = unname(o),
+        school = sc, attribute = attr, strata = strata, contrast = names(o), obs = unname(o),
         null_mean = unname(colMeans(nl, na.rm = TRUE)), p = unname(pv), p_holm = unname(ph))
     }
     if (verbose) message(sprintf("done %s (n=%d, boundary=%d, ties=%d)", sc, n, sum(bnd), length(s)))
@@ -199,7 +226,8 @@ ib_profiles_stacked <- function(nodes, edges,
   list(profiles = prof, heterogeneity = het, agreement = agr,
        across = do.call(rbind, acr),
        settings = list(partition = partition, attrs = attrs, weight = weight,
-                       directed = directed, min_nodes = min_nodes, nperm = nperm))
+                       directed = directed, min_nodes = min_nodes, strata = strata,
+                       nbins = nbins, nperm = nperm))
 }
 
 ib_write <- function(res, outdir) {
