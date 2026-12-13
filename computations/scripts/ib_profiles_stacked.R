@@ -30,6 +30,10 @@
 #   "degree_grade" as "degree", and also within classes of the grade gap
 #                  between sender and receiver (0, 1, 2+, missing)
 #   e.g. ress <- ib_profiles_stacked(nodes, edges, strata = "degree_grade")
+# Robustness options:
+#   ties = "mutual"        keep only reciprocated nominations
+#   exclude_capped = TRUE  drop students whose total nominations (cap_col)
+#                          reach the nomination limit (cap), with their ties
 # Only aggregate statistics are written.
 
 ib_profiles_stacked <- function(nodes, edges,
@@ -40,8 +44,11 @@ ib_profiles_stacked <- function(nodes, edges,
                                 directed = TRUE, min_nodes = 20,
                                 strata = c("none", "degree", "degree_grade"),
                                 nbins = 4, grade_col = "grade",
+                                ties = c("all", "mutual"),
+                                exclude_capped = FALSE, cap_col = "totalnoms", cap = 10,
                                 nperm = 2000, seed = 20261207, verbose = TRUE) {
   strata <- match.arg(strata)
+  ties <- match.arg(ties)
   set.seed(seed)
 
   r_cat <- function(x, y, K, w = NULL) {
@@ -86,6 +93,10 @@ ib_profiles_stacked <- function(nodes, edges,
   for (sc in schools) {
     nd <- nodes[nodes[[school]] == sc, , drop = FALSE]
     el <- edges[edges[[school]] == sc, , drop = FALSE]
+    if (exclude_capped) {
+      capv <- suppressWarnings(as.numeric(nd[[cap_col]]))
+      nd <- nd[is.na(capv) | capv < cap, , drop = FALSE]
+    }
     part <- clean(nd[[partition]])
     nd <- nd[!is.na(part), , drop = FALSE]; part <- part[!is.na(part)]
     n <- nrow(nd)
@@ -97,6 +108,11 @@ ib_profiles_stacked <- function(nodes, edges,
     keep <- !is.na(s) & !is.na(t) & s != t
     if (!is.null(w0)) keep <- keep & !is.na(w0) & w0 > 0
     s <- s[keep]; t <- t[keep]; if (!is.null(w0)) w0 <- w0[keep]
+    if (ties == "mutual" && length(s) > 0) {
+      key_st <- paste(s, t); key_ts <- paste(t, s)
+      mk <- key_st %in% key_ts
+      s <- s[mk]; t <- t[mk]; if (!is.null(w0)) w0 <- w0[mk]
+    }
     if (length(s) == 0) next
 
     cross <- part[s] != part[t]
@@ -189,7 +205,8 @@ ib_profiles_stacked <- function(nodes, edges,
       ph <- c(pv[1], p.adjust(pv[-1], method = "holm"))
       het_rows[[length(het_rows) + 1]] <- data.frame(
         school = sc, attribute = attr, strata = strata, contrast = names(o), obs = unname(o),
-        null_mean = unname(colMeans(nl, na.rm = TRUE)), p = unname(pv), p_holm = unname(ph))
+        null_mean = unname(colMeans(nl, na.rm = TRUE)),
+        null_sd = unname(apply(nl, 2, sd, na.rm = TRUE)), p = unname(pv), p_holm = unname(ph))
     }
     if (verbose) message(sprintf("done %s (n=%d, boundary=%d, ties=%d)", sc, n, sum(bnd), length(s)))
   }
@@ -227,6 +244,7 @@ ib_profiles_stacked <- function(nodes, edges,
        across = do.call(rbind, acr),
        settings = list(partition = partition, attrs = attrs, weight = weight,
                        directed = directed, min_nodes = min_nodes, strata = strata,
+                       ties = ties, exclude_capped = exclude_capped,
                        nbins = nbins, nperm = nperm))
 }
 

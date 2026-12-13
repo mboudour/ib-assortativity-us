@@ -13,6 +13,11 @@
 #               (the AND rule of Martin-Gutierrez, Cartier van Dissel and
 #               Karimi 2026, Communications Physics 9:142);
 #       "multi" a separate tie probability for every ordered pair of groups;
+#       "dcsbm" degree-corrected saturated model: the observed number of ties
+#               between every ordered pair of groups is kept exactly, and
+#               senders and receivers are drawn within groups in proportion to
+#               their observed out- and in-degrees (Karrer and Newman 2011,
+#               directed), so both group composition and degree are held fixed;
 #   * nsim networks simulated from each fitted model on the same students;
 #     the I-B profile of each simulated network is computed, and the observed
 #     statistics are compared with their simulated distributions
@@ -32,6 +37,7 @@ ib_sbm_gof <- function(nodes, edges,
                        id = "personid", school = "schoolid",
                        source = "sender", target = "target",
                        missing = c(0, NA), min_nodes = 20,
+                       models = c("and", "multi", "dcsbm"),
                        nsim = 200, seed = 20261212, verbose = TRUE) {
   set.seed(seed)
   clean <- function(v) { v[v %in% missing] <- NA; v }
@@ -147,6 +153,36 @@ ib_sbm_gof <- function(nodes, edges,
     # simulation: per cell, count ~ Binomial(M, H); pairs drawn uniformly
     # within the block (with replacement, duplicates dropped)
     ord <- order(g); start <- c(0L, cumsum(Ng))[seq_len(G)]
+
+    # degree-corrected sampler: draw a node of group gv with prob ∝ weight
+    make_drawer <- function(w) {
+      o <- order(g); ws <- w[o]; gs <- g[o]
+      Wg <- numeric(G); tmp <- rowsum(ws, gs); Wg[as.integer(rownames(tmp))] <- tmp[, 1]
+      ws[Wg[gs] == 0] <- 1
+      Wg <- numeric(G); tmp <- rowsum(ws, gs); Wg[as.integer(rownames(tmp))] <- tmp[, 1]
+      cw <- ave(ws, gs, FUN = cumsum) / Wg[gs] + (gs - 1)
+      cw[length(cw)] <- G
+      function(gv) {
+        x <- (gv - 1) + runif(length(gv)) * (1 - 1e-9)
+        o[pmin(findInterval(x, cw) + 1L, length(o))]
+      }
+    }
+    kout <- tabulate(s, n); kin <- tabulate(t, n)
+    draw_out <- make_drawer(kout); draw_in <- make_drawer(kin)
+    sim_dc <- function() {
+      cid <- rep(seq_along(cells), Ec)
+      if (length(cid) == 0) return(list(s = integer(0), t = integer(0)))
+      sg <- rr[cid]; tg <- cc2[cid]
+      si <- draw_out(sg); ti <- draw_in(tg)
+      # redraw self-loops and duplicate pairs so that group tie counts are kept
+      for (it in 1:50) {
+        bad <- si == ti | duplicated(cbind(si, ti))
+        if (!any(bad)) break
+        si[bad] <- draw_out(sg[bad]); ti[bad] <- draw_in(tg[bad])
+      }
+      d <- si != ti & !duplicated(cbind(si, ti))
+      list(s = si[d], t = ti[d])
+    }
     simulate <- function(H) {
       k <- rbinom(length(cells), Mc, H)
       nz <- which(k > 0)
@@ -163,9 +199,12 @@ ib_sbm_gof <- function(nodes, edges,
       d <- !duplicated(cbind(si, ti))
       list(s = si[d], t = ti[d])
     }
-    for (model in c("and", "multi")) {
+    for (model in models) {
       H <- if (model == "and") Hand else Hmulti
-      sims <- t(replicate(nsim, { z <- simulate(H); profile_stats(z$s, z$t, part, acodes) }))
+      sims <- t(replicate(nsim, {
+        z <- if (model == "dcsbm") sim_dc() else simulate(H)
+        profile_stats(z$s, z$t, part, acodes)
+      }))
       for (k in names(obs)) {
         sv <- sims[, k]; sv <- sv[!is.na(sv)]
         p <- if (is.na(obs[k]) || length(sv) == 0) NA else
@@ -186,7 +225,7 @@ ib_sbm_gof <- function(nodes, edges,
 
   # across schools
   acr <- list()
-  for (model in c("and", "multi")) for (a in attrs) for (st in c("BB-II", "Q")) {
+  for (model in models) for (a in attrs) for (st in c("BB-II", "Q")) {
     x <- res[res$model == model & res$attribute == a & res$statistic == st, ]
     dlt <- x$obs - x$sim_mean; dlt <- dlt[!is.na(dlt)]
     npos <- sum(dlt > 0); nneg <- sum(dlt < 0)
@@ -197,7 +236,7 @@ ib_sbm_gof <- function(nodes, edges,
       schools_p05 = sum(x$p_mc < 0.05, na.rm = TRUE))
   }
   list(gof = res, fits = fit, across = do.call(rbind, acr),
-       settings = list(dims = dims, partition = partition, attrs = attrs,
+       settings = list(dims = dims, partition = partition, attrs = attrs, models = models,
                        nsim = nsim, min_nodes = min_nodes))
 }
 
